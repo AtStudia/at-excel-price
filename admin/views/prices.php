@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 <div class="wrap atep-wrap">
 	<h1><?php esc_html_e( 'AT Excel Price', 'at-excel-price' ); ?></h1>
 	<p class="atep-lead"><?php esc_html_e( 'Загрузите книгу .xlsx. Каждый лист станет вкладкой на странице. Вставка: шорткод из таблицы ниже. Файл и оформление прайса можно менять без смены шорткода.', 'at-excel-price' ); ?></p>
+	<p class="atep-lead"><?php esc_html_e( 'Чтобы показать только часть вкладок: [at_excel_price id="N" categories="Категория 1, Категория 2"]. Без параметра categories выводятся все.', 'at-excel-price' ); ?></p>
 
 	<?php if ( $error ) : ?>
 		<div class="notice notice-error"><p><?php echo esc_html( $error ); ?></p></div>

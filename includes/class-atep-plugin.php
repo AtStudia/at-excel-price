@@ -705,6 +705,72 @@ class ATEP_Plugin {
 	}
 
 	/**
+	 * Parse shortcode categories list: "A, B" or "A|B".
+	 *
+	 * @param mixed $raw Raw attribute.
+	 * @return string[]
+	 */
+	public static function parse_category_list( $raw ) {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			return array();
+		}
+		$parts = preg_split( '/[,|;]+/u', $raw );
+		if ( ! is_array( $parts ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $parts as $part ) {
+			$part = trim( (string) $part );
+			if ( '' !== $part ) {
+				$out[] = $part;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Keep only tabs whose names are listed (order follows the list). Empty list = all.
+	 *
+	 * @param array<int, array{name?:string,rows?:array}> $sheets Sheets/tabs.
+	 * @param mixed                                       $raw    Comma-separated names.
+	 * @return array<int, array{name:string,rows:array}>
+	 */
+	public static function filter_sheets_by_names( $sheets, $raw ) {
+		if ( ! is_array( $sheets ) ) {
+			return array();
+		}
+		$wanted = self::parse_category_list( $raw );
+		if ( empty( $wanted ) ) {
+			return $sheets;
+		}
+
+		$by_key = array();
+		foreach ( $sheets as $sheet ) {
+			if ( ! is_array( $sheet ) ) {
+				continue;
+			}
+			$key = self::normalize_header_label( isset( $sheet['name'] ) ? $sheet['name'] : '' );
+			if ( '' === $key || isset( $by_key[ $key ] ) ) {
+				continue;
+			}
+			$by_key[ $key ] = array(
+				'name' => isset( $sheet['name'] ) ? (string) $sheet['name'] : '',
+				'rows' => isset( $sheet['rows'] ) && is_array( $sheet['rows'] ) ? $sheet['rows'] : array(),
+			);
+		}
+
+		$out = array();
+		foreach ( $wanted as $name ) {
+			$key = self::normalize_header_label( $name );
+			if ( isset( $by_key[ $key ] ) ) {
+				$out[] = $by_key[ $key ];
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Group all sheet rows by a category column into virtual sheets (tabs).
 	 *
 	 * @param array<int, array{name?:string,rows?:array}> $sheets        Sheets.
@@ -1088,7 +1154,9 @@ class ATEP_Plugin {
 	public function shortcode( $atts ) {
 		$atts = shortcode_atts(
 			array(
-				'id' => 0,
+				'id'         => 0,
+				'categories' => '',
+				'category'   => '',
 			),
 			$atts,
 			'at_excel_price'
@@ -1117,9 +1185,13 @@ class ATEP_Plugin {
 
 		$settings = self::price_settings( $id );
 		$sheets   = self::prepare_display_sheets( $sheets, $settings );
+
+		$filter = '' !== trim( (string) $atts['categories'] ) ? (string) $atts['categories'] : (string) $atts['category'];
+		$sheets = self::filter_sheets_by_names( $sheets, $filter );
+
 		if ( empty( $sheets ) ) {
 			if ( is_admin() ) {
-				return '<div class="notice notice-warning"><p>' . esc_html__( 'Данные есть, но вкладки не собрались. Проверьте режим вкладок и имя столбца категории.', 'at-excel-price' ) . '</p></div>';
+				return '<div class="notice notice-warning"><p>' . esc_html__( 'Нет вкладок для вывода. Проверьте режим вкладок, столбец категории или параметр categories в шорткоде.', 'at-excel-price' ) . '</p></div>';
 			}
 			return '';
 		}
