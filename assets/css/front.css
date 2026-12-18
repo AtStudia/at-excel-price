@@ -360,6 +360,11 @@
 	margin-top: 10px;
 }
 
+.atep .atep-pager[hidden],
+.atep .atep-pager.is-hidden {
+	display: none !important;
+}
+
 .atep-pager button:disabled {
 	opacity: 0.45;
 	cursor: default;

@@ -68,8 +68,10 @@
 			}
 
 			if (pager) {
-				var showPager = total > perPage;
+				var showPager = pages > 1;
 				pager.hidden = !showPager;
+				pager.setAttribute("aria-hidden", showPager ? "false" : "true");
+				pager.classList.toggle("is-hidden", !showPager);
 				if (label) {
 					label.textContent = page + " / " + pages;
 				}
