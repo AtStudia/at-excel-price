@@ -313,7 +313,13 @@ class ATEP_XLSX {
 	 */
 	private static function row_is_empty( $row ) {
 		foreach ( $row as $cell ) {
-			if ( '' !== trim( (string) $cell ) ) {
+			$s = (string) $cell;
+			$s = str_replace(
+				array( "\xC2\xA0", "\xE2\x80\x8B", "\xE2\x80\x8C", "\xE2\x80\x8D", "\xEF\xBB\xBF" ),
+				array( ' ', '', '', '', '' ),
+				$s
+			);
+			if ( '' !== trim( $s ) ) {
 				return false;
 			}
 		}

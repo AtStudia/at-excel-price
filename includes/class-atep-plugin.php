@@ -826,13 +826,72 @@ class ATEP_Plugin {
 
 		$mode = isset( $settings['tabs_mode'] ) ? (string) $settings['tabs_mode'] : 'sheets';
 		if ( 'category' !== $mode ) {
-			return $sheets;
+			return self::strip_blank_body_rows( $sheets );
 		}
 
 		$column  = isset( $settings['category_column'] ) ? (string) $settings['category_column'] : 'Категория';
 		$grouped = self::group_sheets_by_category( $sheets, $column );
 		// If the category column is missing, keep the original sheets so the table still shows.
-		return ! empty( $grouped ) ? $grouped : $sheets;
+		$out = ! empty( $grouped ) ? $grouped : $sheets;
+		return self::strip_blank_body_rows( $out );
+	}
+
+	/**
+	 * True if every cell is empty / whitespace (incl. NBSP).
+	 *
+	 * @param mixed $row Row cells.
+	 * @return bool
+	 */
+	public static function row_is_blank( $row ) {
+		if ( ! is_array( $row ) ) {
+			return true;
+		}
+		foreach ( $row as $cell ) {
+			$s = (string) $cell;
+			$s = str_replace(
+				array( "\xC2\xA0", "\xE2\x80\x8B", "\xE2\x80\x8C", "\xE2\x80\x8D", "\xEF\xBB\xBF" ),
+				array( ' ', '', '', '', '' ),
+				$s
+			);
+			if ( '' !== trim( $s ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Drop blank data rows; keep header (first row) even if sparse.
+	 *
+	 * @param array<int, array{name?:string,rows?:array}> $sheets Sheets.
+	 * @return array<int, array{name:string,rows:array}>
+	 */
+	public static function strip_blank_body_rows( $sheets ) {
+		if ( ! is_array( $sheets ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $sheets as $sheet ) {
+			if ( ! is_array( $sheet ) ) {
+				continue;
+			}
+			$rows = isset( $sheet['rows'] ) && is_array( $sheet['rows'] ) ? $sheet['rows'] : array();
+			if ( empty( $rows ) ) {
+				continue;
+			}
+			$header = array_shift( $rows );
+			$body   = array();
+			foreach ( $rows as $row ) {
+				if ( ! self::row_is_blank( $row ) ) {
+					$body[] = $row;
+				}
+			}
+			$out[] = array(
+				'name' => isset( $sheet['name'] ) ? (string) $sheet['name'] : '',
+				'rows' => array_merge( array( $header ), $body ),
+			);
+		}
+		return $out;
 	}
 
 	/**
@@ -939,7 +998,7 @@ class ATEP_Plugin {
 
 			for ( $i = 1, $n = count( $rows ); $i < $n; $i++ ) {
 				$row = isset( $rows[ $i ] ) && is_array( $rows[ $i ] ) ? array_values( $rows[ $i ] ) : array();
-				if ( empty( $row ) ) {
+				if ( self::row_is_blank( $row ) ) {
 					continue;
 				}
 
@@ -1215,6 +1274,7 @@ class ATEP_Plugin {
 				$rows = array_slice( $rows, 0, $max_rows );
 			}
 			$out_rows = array();
+			$is_first = true;
 			foreach ( $rows as $row ) {
 				if ( ! is_array( $row ) ) {
 					continue;
@@ -1226,6 +1286,10 @@ class ATEP_Plugin {
 				foreach ( $row as $cell ) {
 					$cells[] = is_scalar( $cell ) ? (string) $cell : '';
 				}
+				if ( ! $is_first && self::row_is_blank( $cells ) ) {
+					continue;
+				}
+				$is_first   = false;
 				$out_rows[] = $cells;
 			}
 			if ( empty( $out_rows ) ) {
