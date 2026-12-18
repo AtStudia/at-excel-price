@@ -35,8 +35,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="notice notice-success"><p><?php esc_html_e( 'Оформление этого прайса сохранено.', 'at-excel-price' ); ?></p></div>
 	<?php endif; ?>
 
-	<?php if ( ! empty( $_GET['style_reset'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
-		<div class="notice notice-success"><p><?php esc_html_e( 'Оформление прайса сброшено к общим настройкам по умолчанию.', 'at-excel-price' ); ?></p></div>
+	<?php if ( ! empty( $_GET['style_reset'] ) || ! empty( $_GET['defaults_imported'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+		<div class="notice notice-success"><p><?php esc_html_e( 'В этот прайс импортированы общие настройки по умолчанию.', 'at-excel-price' ); ?></p></div>
+	<?php endif; ?>
+
+	<?php if ( ! empty( $_GET['defaults_saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+		<div class="notice notice-success"><p><?php esc_html_e( 'Оформление этого прайса сохранено и записано в общие настройки по умолчанию.', 'at-excel-price' ); ?></p></div>
 	<?php endif; ?>
 
 	<?php if ( ! empty( $_GET['deleted'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
@@ -68,14 +72,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 				?>
 				<p class="submit atep-style-actions">
 					<?php submit_button( __( 'Сохранить оформление', 'at-excel-price' ), 'primary', 'submit', false ); ?>
+					<button
+						type="submit"
+						name="atep_action"
+						value="save_as_defaults"
+						class="button"
+						onclick="return confirm('<?php echo esc_js( __( 'Сделать эти настройки общими по умолчанию для новых прайсов? Текущий прайс тоже будет обновлён.', 'at-excel-price' ) ); ?>');"
+					><?php esc_html_e( 'Сохранить как по умолчанию', 'at-excel-price' ); ?></button>
 					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=at-excel-price&preview=' . (int) $style_id ) ); ?>"><?php esc_html_e( 'Закрыть', 'at-excel-price' ); ?></a>
 				</p>
+				<p class="description"><?php esc_html_e( '«Как по умолчанию» — записать оформление этого прайса в общие настройки (новые прайсы и страница «Оформление»). Другие уже созданные прайсы не изменятся.', 'at-excel-price' ); ?></p>
 			</form>
-			<form method="post" class="atep-reset-style" onsubmit="return confirm('<?php echo esc_js( __( 'Сбросить оформление этого прайса к общим настройкам?', 'at-excel-price' ) ); ?>');">
-				<?php wp_nonce_field( 'atep_reset_price_style' ); ?>
-				<input type="hidden" name="atep_action" value="reset_price_style" />
+			<form method="post" class="atep-reset-style" onsubmit="return confirm('<?php echo esc_js( __( 'Заменить оформление этого прайса общими настройками по умолчанию?', 'at-excel-price' ) ); ?>');">
+				<?php wp_nonce_field( 'atep_import_from_defaults' ); ?>
+				<input type="hidden" name="atep_action" value="import_from_defaults" />
 				<input type="hidden" name="price_id" value="<?php echo (int) $style_id; ?>" />
-				<button type="submit" class="button"><?php esc_html_e( 'Сбросить к общим', 'at-excel-price' ); ?></button>
+				<button type="submit" class="button"><?php esc_html_e( 'Импортировать из настроек по умолчанию', 'at-excel-price' ); ?></button>
+				<p class="description"><?php esc_html_e( 'Подставит в этот прайс текущие общие настройки со страницы «Оформление».', 'at-excel-price' ); ?></p>
 			</form>
 		</div>
 	<?php endif; ?>

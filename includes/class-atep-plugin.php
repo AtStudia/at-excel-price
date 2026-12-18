@@ -418,6 +418,18 @@ class ATEP_Plugin {
 		);
 	}
 
+	/**
+	 * Merge style keys into global option (keeps GitHub repo/token).
+	 *
+	 * @param array<string, mixed> $style Style values.
+	 */
+	private function write_global_style( $style ) {
+		$current = self::settings();
+		$style   = array_intersect_key( (array) $style, array_flip( self::style_keys() ) );
+		$merged  = array_merge( $current, $style );
+		update_option( ATEP_OPTION, self::normalize_settings( $merged ) );
+	}
+
 	public function register_cpt() {
 		register_post_type(
 			'atep_price',
@@ -568,14 +580,29 @@ class ATEP_Plugin {
 			exit;
 		}
 
-		if ( 'reset_price_style' === $action ) {
-			check_admin_referer( 'atep_reset_price_style' );
+		if ( 'reset_price_style' === $action || 'import_from_defaults' === $action ) {
+			check_admin_referer( 'atep_import_from_defaults' );
 			$id   = isset( $_POST['price_id'] ) ? (int) $_POST['price_id'] : 0;
 			$post = get_post( $id );
 			if ( $post && 'atep_price' === $post->post_type ) {
 				$this->write_price_style( $id, self::global_style() );
 			}
-			wp_safe_redirect( admin_url( 'admin.php?page=at-excel-price&style_reset=1&style_id=' . $id . '&preview=' . $id ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=at-excel-price&defaults_imported=1&style_id=' . $id . '&preview=' . $id ) );
+			exit;
+		}
+
+		if ( 'save_as_defaults' === $action ) {
+			check_admin_referer( 'atep_save_price_style' );
+			$id   = isset( $_POST['price_id'] ) ? (int) $_POST['price_id'] : 0;
+			$post = get_post( $id );
+			if ( ! $post || 'atep_price' !== $post->post_type ) {
+				wp_safe_redirect( admin_url( 'admin.php?page=at-excel-price' ) );
+				exit;
+			}
+			$style = $this->sanitize_style_input( $_POST );
+			$this->write_price_style( $id, $style );
+			$this->write_global_style( $style );
+			wp_safe_redirect( admin_url( 'admin.php?page=at-excel-price&defaults_saved=1&style_id=' . $id . '&preview=' . $id ) );
 			exit;
 		}
 
