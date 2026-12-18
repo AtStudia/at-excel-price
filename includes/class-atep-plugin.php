@@ -533,6 +533,11 @@ class ATEP_Plugin {
 			exit;
 		}
 
+		if ( ! empty( $_GET['atep_download'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$this->handle_download();
+			return;
+		}
+
 		if ( empty( $_POST['atep_action'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			return;
 		}
@@ -601,11 +606,133 @@ class ATEP_Plugin {
 			$id = isset( $_POST['price_id'] ) ? (int) $_POST['price_id'] : 0;
 			$post = get_post( $id );
 			if ( $post && 'atep_price' === $post->post_type ) {
+				$this->delete_stored_file( $id );
 				wp_delete_post( $id, true );
 			}
 			wp_safe_redirect( admin_url( 'admin.php?page=at-excel-price&deleted=1' ) );
 			exit;
 		}
+	}
+
+	/**
+	 * Stream the stored .xlsx for a price (admins only).
+	 */
+	private function handle_download() {
+		$id = isset( $_GET['atep_download'] ) ? (int) $_GET['atep_download'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		check_admin_referer( 'atep_download_' . $id );
+
+		$post = get_post( $id );
+		if ( ! $post || 'atep_price' !== $post->post_type ) {
+			wp_die( esc_html__( 'Прайс не найден.', 'at-excel-price' ), 404 );
+		}
+
+		$file_id = (int) get_post_meta( $id, ATEP_META_FILE, true );
+		$path    = $file_id ? get_attached_file( $file_id ) : '';
+		if ( ! $path || ! is_readable( $path ) ) {
+			wp_die( esc_html__( 'Файл ещё не сохранён. Загрузите Excel заново через «Обновить файл».', 'at-excel-price' ), 404 );
+		}
+
+		$source = (string) get_post_meta( $id, ATEP_META_SOURCE, true );
+		if ( '' === $source ) {
+			$source = basename( $path );
+		}
+		$source = sanitize_file_name( $source );
+		if ( '' === $source ) {
+			$source = 'price-' . $id . '.xlsx';
+		}
+		if ( ! preg_match( '/\.xlsx$/i', $source ) ) {
+			$source .= '.xlsx';
+		}
+
+		nocache_headers();
+		header( 'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' );
+		header( 'Content-Disposition: attachment; filename="' . $source . '"' );
+		header( 'Content-Length: ' . (string) filesize( $path ) );
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+		readfile( $path );
+		exit;
+	}
+
+	/**
+	 * Keep original .xlsx in the media library for later download.
+	 * Soft-fails: price data is already saved; download just stays unavailable.
+	 *
+	 * @param int $post_id Price post ID.
+	 * @return int|WP_Error Attachment ID.
+	 */
+	private function store_uploaded_file( $post_id ) {
+		$post_id = (int) $post_id;
+		if ( $post_id < 1 || empty( $_FILES['price_file']['tmp_name'] ) || ! is_uploaded_file( $_FILES['price_file']['tmp_name'] ) ) {
+			return new WP_Error( 'atep_no_file', __( 'Нет файла для сохранения.', 'at-excel-price' ) );
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		$this->delete_stored_file( $post_id );
+
+		$allow_xlsx = static function ( $mimes ) {
+			$mimes['xlsx'] = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+			return $mimes;
+		};
+		$fix_xlsx = static function ( $data, $file, $filename ) {
+			if ( preg_match( '/\.xlsx$/i', (string) $filename ) ) {
+				return array(
+					'ext'             => 'xlsx',
+					'type'            => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+					'proper_filename' => false,
+				);
+			}
+			return $data;
+		};
+		add_filter( 'upload_mimes', $allow_xlsx );
+		add_filter( 'wp_check_filetype_and_ext', $fix_xlsx, 10, 3 );
+
+		$attachment_id = media_handle_upload( 'price_file', $post_id );
+
+		remove_filter( 'upload_mimes', $allow_xlsx );
+		remove_filter( 'wp_check_filetype_and_ext', $fix_xlsx, 10 );
+
+		if ( is_wp_error( $attachment_id ) ) {
+			return $attachment_id;
+		}
+
+		update_post_meta( $post_id, ATEP_META_FILE, (int) $attachment_id );
+		return (int) $attachment_id;
+	}
+
+	/**
+	 * @param int $post_id Price post ID.
+	 */
+	private function delete_stored_file( $post_id ) {
+		$file_id = (int) get_post_meta( (int) $post_id, ATEP_META_FILE, true );
+		if ( $file_id > 0 ) {
+			wp_delete_attachment( $file_id, true );
+		}
+		delete_post_meta( (int) $post_id, ATEP_META_FILE );
+	}
+
+	/**
+	 * Download URL for a stored price file, or empty string.
+	 *
+	 * @param int $post_id Price ID.
+	 * @return string
+	 */
+	public static function download_url( $post_id ) {
+		$post_id = (int) $post_id;
+		$file_id = (int) get_post_meta( $post_id, ATEP_META_FILE, true );
+		if ( $file_id < 1 ) {
+			return '';
+		}
+		$path = get_attached_file( $file_id );
+		if ( ! $path || ! is_readable( $path ) ) {
+			return '';
+		}
+		return wp_nonce_url(
+			admin_url( 'admin.php?page=at-excel-price&atep_download=' . $post_id ),
+			'atep_download_' . $post_id
+		);
 	}
 
 	/**
@@ -1015,6 +1142,7 @@ class ATEP_Plugin {
 			if ( empty( self::read_price_style( $replace_id ) ) ) {
 				$this->write_price_style( $replace_id, self::global_style() );
 			}
+			$this->store_uploaded_file( $replace_id );
 
 			return $replace_id;
 		}
@@ -1045,6 +1173,7 @@ class ATEP_Plugin {
 		update_post_meta( $post_id, ATEP_META_SHEETS, wp_slash( $encoded ) );
 		update_post_meta( $post_id, ATEP_META_SOURCE, $name );
 		$this->write_price_style( $post_id, self::global_style() );
+		$this->store_uploaded_file( (int) $post_id );
 
 		return (int) $post_id;
 	}

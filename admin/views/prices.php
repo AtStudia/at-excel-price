@@ -131,14 +131,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 								}
 							}
 						}
-						$code = '[at_excel_price id="' . (int) $price->ID . '"]';
+						$code         = '[at_excel_price id="' . (int) $price->ID . '"]';
+						$download_url = ATEP_Plugin::download_url( $price->ID );
 						?>
 						<tr>
 							<td><strong><?php echo esc_html( get_the_title( $price ) ); ?></strong></td>
-							<td><?php echo esc_html( $source ); ?></td>
+							<td>
+								<?php echo esc_html( $source ); ?>
+								<?php if ( $download_url ) : ?>
+									<br />
+									<a href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Скачать .xlsx', 'at-excel-price' ); ?></a>
+								<?php else : ?>
+									<br />
+									<span class="description"><?php esc_html_e( 'Скачать: обновите файл ещё раз', 'at-excel-price' ); ?></span>
+								<?php endif; ?>
+							</td>
 							<td><?php echo esc_html( implode( ', ', $names ) ); ?></td>
 							<td><code class="atep-code"><?php echo esc_html( $code ); ?></code></td>
 							<td class="atep-actions">
+								<?php if ( $download_url ) : ?>
+									<a class="button" href="<?php echo esc_url( $download_url ); ?>"><?php esc_html_e( 'Скачать', 'at-excel-price' ); ?></a>
+								<?php endif; ?>
 								<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=at-excel-price&style_id=' . (int) $price->ID . '&preview=' . (int) $price->ID ) ); ?>"><?php esc_html_e( 'Настройки', 'at-excel-price' ); ?></a>
 								<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=at-excel-price&preview=' . (int) $price->ID ) ); ?>"><?php esc_html_e( 'Предпросмотр', 'at-excel-price' ); ?></a>
 								<form method="post" class="atep-inline" onsubmit="return confirm('<?php echo esc_js( __( 'Удалить этот прайс?', 'at-excel-price' ) ); ?>');">
