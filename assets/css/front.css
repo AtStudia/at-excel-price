@@ -240,7 +240,7 @@
 
 .atep .atep-table tr {
 	display: table-row;
-	height: auto !important;
+	height: var(--atep-row-h, 40px);
 }
 
 .atep .atep-table th,
@@ -264,16 +264,15 @@
 
 .atep .atep-table th,
 .atep .atep-table td {
-	padding: 8px 12px;
-	min-height: var(--atep-row-h);
-	height: auto !important;
-	max-height: none !important;
+	box-sizing: border-box;
+	height: var(--atep-row-h, 40px);
+	padding: 0 12px;
 	border-bottom: 1px solid var(--atep-border);
 	border-right: 1px solid var(--atep-border);
 	text-align: left;
 	vertical-align: middle;
 	white-space: normal;
-	overflow: visible !important;
+	overflow: visible;
 	overflow-wrap: anywhere;
 	word-break: break-word;
 	hyphens: auto;
@@ -375,8 +374,9 @@
 }
 
 @media (max-width: 640px) {
-	.atep-table th,
-	.atep-table td {
-		padding: 8px 10px;
+	.atep .atep-table th,
+	.atep .atep-table td {
+		padding-left: 10px;
+		padding-right: 10px;
 	}
 }
