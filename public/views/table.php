@@ -26,7 +26,7 @@ if ( $tab_h_m < 1 ) {
 }
 
 $css_vars = sprintf(
-	'--atep-header-bg:%1$s;--atep-header-color:%2$s;--atep-row-bg:%3$s;--atep-row-color:%4$s;--atep-alt-bg:%5$s;--atep-alt-color:%6$s;--atep-border:%7$s;--atep-row-h:%8$dpx;--atep-font:%9$dpx;--atep-tab-bg:%10$s;--atep-tab-color:%11$s;--atep-tab-active-bg:%12$s;--atep-tab-active-color:%13$s;--atep-tab-radius:%14$dpx;--atep-tab-w:%15$s;--atep-tab-h:%16$s;--atep-tab-pad-y:%17$s;--atep-tab-lh:%18$s;--atep-tab-w-m:%19$s;--atep-tab-h-m:%20$s;--atep-tab-pad-y-m:%21$s;--atep-tab-lh-m:%22$s;--atep-title-color:%23$s;--atep-title-font:%24$dpx;--atep-tab-hover-bg:%25$s;--atep-tab-hover-color:%26$s;',
+	'--atep-header-bg:%1$s;--atep-header-color:%2$s;--atep-row-bg:%3$s;--atep-row-color:%4$s;--atep-alt-bg:%5$s;--atep-alt-color:%6$s;--atep-border:%7$s;--atep-row-h:%8$dpx;--atep-font:%9$dpx;--atep-tab-bg:%10$s;--atep-tab-color:%11$s;--atep-tab-active-bg:%12$s;--atep-tab-active-color:%13$s;--atep-tab-radius:%14$dpx;--atep-tab-w:%15$s;--atep-tab-h:%16$s;--atep-tab-pad-y:%17$s;--atep-tab-lh:%18$s;--atep-tab-w-m:%19$s;--atep-tab-h-m:%20$s;--atep-tab-pad-y-m:%21$s;--atep-tab-lh-m:%22$s;--atep-title-color:%23$s;--atep-title-font:%24$dpx;--atep-tab-hover-bg:%25$s;--atep-tab-hover-color:%26$s;--atep-table-radius:%27$dpx;',
 	esc_attr( $settings['header_bg'] ),
 	esc_attr( $settings['header_color'] ),
 	esc_attr( $settings['row_bg'] ),
@@ -52,7 +52,8 @@ $css_vars = sprintf(
 	esc_attr( $settings['title_color'] ),
 	(int) $settings['title_font_size'],
 	esc_attr( $settings['tab_hover_bg'] ),
-	esc_attr( $settings['tab_hover_color'] )
+	esc_attr( $settings['tab_hover_color'] ),
+	(int) $settings['table_radius']
 );
 
 $active_title = ! empty( $sheets[0]['name'] ) ? (string) $sheets[0]['name'] : '';
@@ -167,14 +168,7 @@ if ( 'select' === $tabs_ui ) {
 						<thead>
 							<tr>
 								<?php foreach ( $header as $col => $cell ) : ?>
-									<?php
-									$th_class = ( $nowrap_column > 0 && ( (int) $col + 1 ) === $nowrap_column ) ? 'atep-nowrap' : '';
-									?>
-									<th
-										scope="col"
-										<?php echo $th_class ? ' class="' . esc_attr( $th_class ) . '"' : ''; ?>
-										<?php echo ! empty( $settings['show_sort'] ) ? 'data-atep-sort="' . (int) $col . '"' : ''; ?>
-									>
+									<th scope="col" <?php echo ! empty( $settings['show_sort'] ) ? 'data-atep-sort="' . (int) $col . '"' : ''; ?>>
 										<?php echo esc_html( (string) $cell ); ?>
 									</th>
 								<?php endforeach; ?>

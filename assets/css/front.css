@@ -25,6 +25,7 @@
 	--atep-tab-lh-m: 1.2;
 	--atep-title-color: #1c241c;
 	--atep-title-font: 22px;
+	--atep-table-radius: 0px;
 	box-sizing: border-box;
 	display: block;
 	width: 100%;
@@ -211,8 +212,10 @@
 }
 
 .atep-scroll {
+	overflow: hidden;
 	overflow-x: auto;
 	border: 1px solid var(--atep-border);
+	border-radius: var(--atep-table-radius, 0px);
 }
 
 .atep-table {
@@ -252,7 +255,6 @@
 	hyphens: auto;
 }
 
-.atep-table th.atep-nowrap,
 .atep-table td.atep-nowrap {
 	white-space: nowrap;
 	overflow-wrap: normal;
@@ -293,11 +295,16 @@
 .atep-table td {
 	background: var(--atep-row-bg, #ffffff);
 	color: var(--atep-row-color, #1c241c);
+	transition: box-shadow 0.15s ease;
 }
 
 .atep-zebra .atep-table tbody tr:nth-child(even) td {
 	background: var(--atep-alt-bg);
 	color: var(--atep-alt-color);
+}
+
+.atep-table tbody tr:hover td {
+	box-shadow: inset 0 0 0 9999px rgba(0, 0, 0, 0.06);
 }
 
 .atep-pager {

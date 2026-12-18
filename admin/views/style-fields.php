@@ -106,7 +106,14 @@ if ( ! in_array( $tabs_ui, array( 'buttons', 'select' ), true ) ) {
 					value="<?php echo (int) ( isset( $settings['nowrap_column'] ) ? $settings['nowrap_column'] : 0 ); ?>"
 					style="width:5.5em"
 				/>
-				<p class="description"><?php esc_html_e( 'Номер столбца слева направо (1 = первый). Текст в нём не переносится — удобно для цены. 0 = выкл.', 'at-excel-price' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Номер столбца слева направо (1 = первый). Текст в ячейках не переносится (заголовок столбца — как обычно). 0 = выкл.', 'at-excel-price' ); ?></p>
+			</td>
+		</tr>
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $id_prefix ); ?>-table-radius"><?php esc_html_e( 'Скругление контейнера таблицы, px', 'at-excel-price' ); ?></label></th>
+			<td>
+				<input type="number" min="0" max="48" id="<?php echo esc_attr( $id_prefix ); ?>-table-radius" name="table_radius" value="<?php echo (int) ( isset( $settings['table_radius'] ) ? $settings['table_radius'] : 0 ); ?>" />
+				<p class="description"><?php esc_html_e( 'Скругляет внешние углы таблицы (шапка сверху и последняя строка снизу). 0 = без скругления.', 'at-excel-price' ); ?></p>
 			</td>
 		</tr>
 		<tr>

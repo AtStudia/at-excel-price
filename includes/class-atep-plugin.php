@@ -63,6 +63,7 @@ class ATEP_Plugin {
 			'title_color'       => '#1c241c',
 			'title_font_size'   => 22,
 			'tab_radius'         => 6,
+			'table_radius'       => 0,
 			'tab_width'          => 0,
 			'tab_height'         => 0,
 			'tab_width_mobile'   => 0,
@@ -139,6 +140,7 @@ class ATEP_Plugin {
 				$out[ $key ] = $defaults[ $key ];
 			}
 		}
+		$out['table_radius']      = max( 0, min( 48, (int) $out['table_radius'] ) );
 		$out['tab_width']         = max( 0, min( 800, (int) $out['tab_width'] ) );
 		$out['tab_height']        = max( 0, min( 120, (int) $out['tab_height'] ) );
 		$out['tab_width_mobile']  = max( 0, min( 800, (int) $out['tab_width_mobile'] ) );
@@ -184,6 +186,7 @@ class ATEP_Plugin {
 			'title_color',
 			'title_font_size',
 			'tab_radius',
+			'table_radius',
 			'tab_width',
 			'tab_height',
 			'tab_width_mobile',
@@ -769,6 +772,7 @@ class ATEP_Plugin {
 		$out['font_size']  = $this->clamp_int( isset( $input['font_size'] ) ? $input['font_size'] : 14, 11, 22 );
 		$out['title_font_size'] = $this->clamp_int( isset( $input['title_font_size'] ) ? $input['title_font_size'] : 22, 14, 48 );
 		$out['tab_radius'] = $this->clamp_int( isset( $input['tab_radius'] ) ? $input['tab_radius'] : 6, 0, 24 );
+		$out['table_radius'] = $this->clamp_int( isset( $input['table_radius'] ) ? $input['table_radius'] : 0, 0, 48 );
 		$out['tab_width']         = $this->clamp_int( isset( $input['tab_width'] ) ? $input['tab_width'] : 0, 0, 800 );
 		$out['tab_height']        = $this->clamp_int( isset( $input['tab_height'] ) ? $input['tab_height'] : 0, 0, 120 );
 		$out['tab_width_mobile']  = $this->clamp_int( isset( $input['tab_width_mobile'] ) ? $input['tab_width_mobile'] : 0, 0, 800 );
