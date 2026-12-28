@@ -23,6 +23,23 @@
 		return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 	}
 
+	function scrollToElement(target) {
+		if (!target || typeof target.scrollIntoView !== "function") {
+			return;
+		}
+		var reduce =
+			window.matchMedia &&
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		try {
+			target.scrollIntoView({
+				behavior: reduce ? "auto" : "smooth",
+				block: "start",
+			});
+		} catch (e) {
+			target.scrollIntoView(true);
+		}
+	}
+
 	function initSheet(sheet, perPage) {
 		var tbody = sheet.querySelector("tbody");
 		if (!tbody) {
@@ -110,19 +127,24 @@
 			search.addEventListener("input", applyFilter);
 		}
 
+		function goToPage(nextPage) {
+			var before = page;
+			page = nextPage;
+			render();
+			if (page !== before) {
+				scrollToElement(sheet.querySelector(".atep-scroll") || sheet);
+			}
+		}
+
 		if (prev) {
 			prev.addEventListener("click", function () {
-				if (page > 1) {
-					page -= 1;
-					render();
-				}
+				goToPage(page - 1);
 			});
 		}
 
 		if (next) {
 			next.addEventListener("click", function () {
-				page += 1;
-				render();
+				goToPage(page + 1);
 			});
 		}
 
@@ -183,21 +205,7 @@
 		}
 
 		function scrollToTitle() {
-			var target = sheetTitle || root;
-			if (!target || typeof target.scrollIntoView !== "function") {
-				return;
-			}
-			var reduce =
-				window.matchMedia &&
-				window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-			try {
-				target.scrollIntoView({
-					behavior: reduce ? "auto" : "smooth",
-					block: "start",
-				});
-			} catch (e) {
-				target.scrollIntoView(true);
-			}
+			scrollToElement(sheetTitle || root);
 		}
 
 		function showSheet(id, options) {

@@ -218,6 +218,23 @@
 	border-radius: var(--atep-table-radius, 0px);
 	background: var(--atep-row-bg, #ffffff);
 	max-height: none;
+	scroll-margin-top: 12px;
+}
+
+.admin-bar .atep-scroll {
+	scroll-margin-top: 44px;
+}
+
+@media screen and (max-width: 782px) {
+	.admin-bar .atep-scroll {
+		scroll-margin-top: 58px;
+	}
+}
+
+@media screen and (max-width: 600px) {
+	.admin-bar .atep-scroll {
+		scroll-margin-top: 12px;
+	}
 }
 
 .atep .atep-table {
