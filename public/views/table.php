@@ -56,6 +56,9 @@ $css_vars = sprintf(
 	(int) $settings['table_radius']
 );
 
+$pager_hover = ATEP_Plugin::pager_hover_colors( $settings );
+$css_vars   .= '--atep-pager-hover-bg:' . $pager_hover['bg'] . ';--atep-pager-hover-color:' . $pager_hover['color'] . ';';
+
 $active_title = ! empty( $sheets[0]['name'] ) ? (string) $sheets[0]['name'] : '';
 
 $col_mode = isset( $settings['column_width_mode'] ) ? (string) $settings['column_width_mode'] : 'auto';

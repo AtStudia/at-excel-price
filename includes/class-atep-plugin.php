@@ -287,6 +287,75 @@ class ATEP_Plugin {
 	}
 
 	/**
+	 * Relative luminance of a hex color.
+	 *
+	 * @param string $hex Hex color.
+	 * @return float
+	 */
+	private static function color_luminance( $hex ) {
+		$hex = ltrim( (string) $hex, '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		$sum     = 0.0;
+		$weights = array( 0.2126, 0.7152, 0.0722 );
+		foreach ( $weights as $i => $weight ) {
+			$c    = hexdec( substr( $hex, $i * 2, 2 ) ) / 255;
+			$c    = $c <= 0.03928 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 );
+			$sum += $c * $weight;
+		}
+		return $sum;
+	}
+
+	/**
+	 * WCAG contrast ratio between two hex colors.
+	 *
+	 * @param string $a First color.
+	 * @param string $b Second color.
+	 * @return float
+	 */
+	private static function color_contrast( $a, $b ) {
+		$la = self::color_luminance( $a );
+		$lb = self::color_luminance( $b );
+		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
+	}
+
+	/**
+	 * Hover colors for pager buttons with readable text.
+	 *
+	 * @param array<string, mixed> $settings Normalized settings.
+	 * @return array{bg:string,color:string}
+	 */
+	public static function pager_hover_colors( $settings ) {
+		$base_bg    = strtolower( (string) $settings['tab_bg'] );
+		$base_color = strtolower( (string) $settings['tab_color'] );
+		$bg         = strtolower( (string) $settings['tab_hover_bg'] );
+		if ( $bg === $base_bg ) {
+			$bg = strtolower( (string) $settings['tab_active_bg'] );
+		}
+
+		$candidates = array(
+			strtolower( (string) $settings['tab_hover_color'] ),
+			strtolower( (string) $settings['tab_active_color'] ),
+			strtolower( (string) $settings['header_color'] ),
+		);
+		foreach ( $candidates as $color ) {
+			if ( $color !== $base_color && self::color_contrast( $bg, $color ) >= 4.5 ) {
+				return array(
+					'bg'    => $bg,
+					'color' => $color,
+				);
+			}
+		}
+
+		$fallback = self::color_contrast( $bg, '#ffffff' ) >= self::color_contrast( $bg, '#111111' ) ? '#ffffff' : '#111111';
+		return array(
+			'bg'    => $bg,
+			'color' => $fallback,
+		);
+	}
+
+	/**
 	 * @return array<string, mixed>
 	 */
 	public static function style_defaults() {
